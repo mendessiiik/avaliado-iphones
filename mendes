@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Avaliador de iPhones - Painel (Integrado)</title>
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --panel:#ffffff;
+    --muted:#6b7280;
+    --accent:#0f1724;
+    --glass: rgba(15,23,36,0.02);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--bg),#eef2f7);
+    color:var(--accent);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:24px;
+    box-sizing:border-box;
+  }
+  .container{
+    max-width:980px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:20px;
+  }
+  header{
+    grid-column:1/-1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+  }
+  header h1{ margin:0; font-size:20px; letter-spacing:-0.2px; }
+  header p{ margin:0; color:var(--muted); font-size:13px; }
+  .panel{
+    background:var(--panel);
+    border-radius:12px;
+    padding:18px;
+    box-shadow: 0 6px 18px rgba(16,24,40,0.06);
+  }
+  .form-row{ display:flex; gap:12px; margin-bottom:12px; }
+  .form-row.col{ flex-direction:column; }
+  label{ font-size:13px; color:var(--muted); margin-bottom:6px; display:block; }
+  select,input[type="text"],input[type="number"]{
+    width:100%;
+    padding:10px 12px;
+    border-radius:8px;
+    border:1px solid #e6e9ef;
+    background:transparent;
+    font-size:14px;
+    color:var(--accent);
+    box-sizing:border-box;
+  }
+  .checkbox-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chk{
+    display:flex; align-items:center; gap:8px; background:var(--glass); padding:8px 10px; border-radius:10px;
+    font-size:14px; color:var(--accent);
+  }
+  .small-input{ width:110px; }
+  .actions{ display:flex; gap:8px; margin-top:10px; }
+  button{
+    border:0; padding:10px 12px; border-radius:10px; font-weight:600; cursor:pointer; font-size:14px;
+  }
+  .btn-primary{ background:#0b69ff; color:white; }
+  .btn-ghost{ background:transparent; border:1px solid #d7dbdf; color:var(--accent); }
+  .result{
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .result-card{
+    padding:12px; border-radius:10px; background: linear-gradient(180deg,#ffffff,#fbfdff);
+    border:1px solid #eef2f7;
+  }
+  .line{ display:flex; justify-content:space-between; font-size:14px; color:var(--muted); }
+  .line.big{ font-size:18px; color:var(--accent); font-weight:600; }
+  .muted{ color:var(--muted); font-size:13px; }
+  .divider{ height:1px; background:#eef2f7; margin:6px 0; border-radius:2px; }
+  .admin{
+    font-size:13px; color:var(--muted);
+  }
+  .model-list{ height:200px; overflow:auto; padding-right:8px; }
+  .save-note{ font-size:12px; color:#0b69ff; cursor:pointer; }
+  .share-row{ display:flex; gap:8px; margin-top:8px; }
+  .whatsapp{ background:#25D366; color:white; padding:8px 10px; border-radius:8px; font-weight:700; text-decoration:none; display:inline-block; text-align:center;}
+  @media(max-width:900px){
+    .container{ grid-template-columns: 1fr; }
+    .panel{ margin-bottom:12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Avaliador de iPhones — Painel</h1>
+        <p>Ferramenta rápida para os vendedores calcularem o valor final automaticamente.</p>
+      </div>
+      <div class="muted">Usuário: <strong>Cauã</strong></div>
+    </header>
+
+    <!-- LEFT: Formulário -->
+    <section class="panel" id="formPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-weight:700">Nova Avaliação</div>
+        <div class="muted" style="font-size:13px">Estilo: Painel limpo</div>
+      </div>
+
+      <div class="form-row col">
+        <div>
+          <label for="modelSelect">Modelo / Memória</label>
+          <select id="modelSelect"></select>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+          <div style="flex:1;">
+            <label for="conditionSelect">Condição</label>
+            <select id="conditionSelect">
+              <option value="leve">Leve (R$ 100)</option>
+              <option value="media">Média (R$ 200)</option>
+              <option value="pesada">Pesada (R$ 300)</option>
+            </select>
+          </div>
+          <div style="width:150px;">
+            <label for="phoneQty">Quantidade</label>
+            <input id="phoneQty" type="number" min="1" value="1" />
+          </div>
+        </div>
+
+        <div>
+          <label>Avarias / Trocas (marque e ajuste o custo se necessário)</label>
+          <div class="checkbox-row" id="partsRow">
+            <!-- dynamically filled -->
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn-primary" id="calcBtn">Calcular</button>
+          <button class="btn-ghost" id="resetBtn">Limpar</button>
+          <div style="margin-left:auto" class="muted">Valores editáveis. Use "Salvar padrões" no painel admin.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Resultado -->
+    <aside class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:700">Resultado</div>
+        <div class="muted">Resumo rápido</div>
+      </div>
+
+      <div class="result">
+        <div class="result-card" id="resultCard">
+          <div class="line">
+            <div id="resModel">—</div>
+            <div id="resBase" class="muted">R$ 0,00</div>
+          </div>
+          <div class="divider"></div>
+
+          <div id="deductionsList" style="display:block"></div>
+
+          <div class="divider"></div>
+          <div class="line big">
+            <div>Valor final</div>
+            <div id="resFinal">R$ 0,00</div>
+          </div>
+
+          <div style="margin-top:8px" class="muted">Quantidade: <span id="resQty">1</span></div>
+
+          <div class="share-row">
+            <button id="copyBtn" class="btn-ghost">Copiar resumo</button>
+            <a id="waLink" target="_blank" class="whatsapp">Abrir WhatsApp</a>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:700">Admin — Padrões</div>
+            <div class="muted">Edite valores padrão por peça</div>
+          </div>
+
+          <div style="margin-top:8px;" class="admin">
+            <div class="muted" style="margin-bottom:6px;">Selecione um modelo para carregar/editar os custos padrão de peças.</div>
+
+            <div style="display:flex;gap:8px;">
+              <select id="adminModelSelect"></select>
+              <button id="loadDefaults" class="btn-ghost">Carregar</button>
+              <button id="saveDefaults" class="btn-primary">Salvar padrões</button>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label class="muted">Tela (R$)</label>
+              <input id="adminTela" type="number" />
+              <label class="muted" style="margin-top:6px">Bateria (R$)</label>
+              <input id="adminBateria" type="number" />
+              <label class="muted" style="margin-top:6px">Carcaça / traseira (R$)</label>
+              <input id="adminCarcaca" type="number" />
+              <label class="muted" style="margin-top:6px">Câmera (R$)</label>
+              <input id="adminCamera" type="number" />
+              <label class="muted" style="margin-top:6px">Botão / home (R$)</label>
+              <input id="adminBotao" type="number" />
+              <label class="muted" style="margin-top:6px">Placa / reparo elétrico (R$)</label>
+              <input id="adminPlaca" type="number" />
+            </div>
+
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button id="applyAdmin" class="btn-primary">Aplicar ao formulário</button>
+              <button id="sampleBtn" class="btn-ghost">Carregar exemplos</button>
+            </div>
+
+            <div style="margin-top:8px" class="muted">Observação: Os "padrões" são gravados no localStorage do navegador — útil para testes e para que sua equipe já tenha valores por modelo.</div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* === MODELS (sua base de preços de entrada) === */
+const models = [
+  {id: 'iphone11_64', label: 'iPhone 11 — 64GB', price: 800.0},
+  {id: 'iphone11_128', label: 'iPhone 11 — 128GB', price: 1000.0},
+  {id: 'iphone11pro_64', label: 'iPhone 11 Pro — 64GB', price: 1200.0},
+  {id: 'iphone11pro_256', label: 'iPhone 11 Pro — 256GB', price: 1300.0},
+  {id: 'iphone11promax_64', label: 'iPhone 11 Pro Max — 64GB', price: 1400.0},
+  {id: 'iphone11promax_256', label: 'iPhone 11 Pro Max — 256GB', price: 1500.0},
+  {id: 'iphone12_64', label: 'iPhone 12 — 64GB', price: 1250.0},
+  {id: 'iphone12_128', label: 'iPhone 12 — 128GB', price: 1500.0},
+  {id: 'iphone12_256', label: 'iPhone 12 — 256GB', price: 1550.0},
+  {id: 'iphone12pro_128', label: 'iPhone 12 Pro — 128GB', price: 1750.0},
+  {id: 'iphone12pro_256', label: 'iPhone 12 Pro — 256GB', price: 1900.0},
+  {id: 'iphone12promax_128', label: 'iPhone 12 Pro Max — 128GB', price: 2300.0},
+  {id: 'iphone12promax_512', label: 'iPhone 12 Pro Max — 512GB', price: 2500.0},
+  {id: 'iphone13_128', label: 'iPhone 13 — 128GB', price: 1900.0},
+  {id: 'iphone13_256', label: 'iPhone 13 — 256GB', price: 2000.0},
+  {id: 'iphone13pro_128', label: 'iPhone 13 Pro — 128GB', price: 2530.0},
+  {id: 'iphone13pro_256', label: 'iPhone 13 Pro — 256GB', price: 2710.0},
+  {id: 'iphone13promax_128', label: 'iPhone 13 Pro Max — 128GB', price: 2900.0},
+  {id: 'iphone13promax_256', label: 'iPhone 13 Pro Max — 256GB', price: 3200.0},
+  {id: 'iphone13promax_512', label: 'iPhone 13 Pro Max — 512GB', price: 3250.0},
+  {id: 'iphone14_128', label: 'iPhone 14 — 128GB', price: 2200.0},
+  {id: 'iphone14_256', label: 'iPhone 14 — 256GB', price: 2330.0},
+  {id: 'iphone14plus_128', label: 'iPhone 14 Plus — 128GB', price: 2360.0},
+  {id: 'iphone14plus_256', label: 'iPhone 14 Plus — 256GB', price: 2500.0},
+  {id: 'iphone14pro_128', label: 'iPhone 14 Pro — 128GB', price: 3060.0},
+  {id: 'iphone14pro_256', label: 'iPhone 14 Pro — 256GB', price: 3250.0},
+  {id: 'iphone14promax_128', label: 'iPhone 14 Pro Max — 128GB', price: 3700.0},
+  {id: 'iphone14promax_256', label: 'iPhone 14 Pro Max — 256GB', price: 3830.0},
+  {id: 'iphone14promax_512', label: 'iPhone 14 Pro Max — 512GB', price: 4000.0},
+  {id: 'iphone15_128', label: 'iPhone 15 — 128GB', price: 3050.0},
+  {id: 'iphone15_256', label: 'iPhone 15 — 256GB', price: 3200.0},
+  {id: 'iphone15plus_128', label: 'iPhone 15 Plus — 128GB', price: 3300.0},
+  {id: 'iphone15plus_256', label: 'iPhone 15 Plus — 256GB', price: 3500.0},
+  {id: 'iphone15pro_128', label: 'iPhone 15 Pro — 128GB', price: 4000.0},
+  {id: 'iphone15pro_256', label: 'iPhone 15 Pro — 256GB', price: 4250.0},
+  {id: 'iphone15promax_256', label: 'iPhone 15 Pro Max — 256GB', price: 4650.0},
+  {id: 'iphone15promax_512', label: 'iPhone 15 Pro Max — 512GB', price: 4800.0},
+  {id: 'iphone16e_128', label: 'iPhone 16E — 128GB', price: 2830.0}
+];
+
+/* === Descontos por condição (valores fixos em R$) === */
+const conditionDiscounts = {
+  leve: 100,
+  media: 200,
+  pesada: 300
+};
+
+/* === Part list (labels mostrados no formulário) === */
+const parts = [
+  {key:'tela', label:'Troca de tela'},
+  {key:'bateria', label:'Troca de bateria'},
+  {key:'carcaca', label:'Carcaça / traseira'},
+  {key:'camera', label:'Câmera'},
+  {key:'botao', label:'Botão / home'},
+  {key:'placa', label:'Placa / reparo elétrico'}
+];
+
+/* === Defaults por modelo (extraído da sua planilha) ===
+   Estrutura: { modelId: { tela: n, bateria: n, carcaca: n, camera: n, botao: n, placa: n }, ... }
+   (esses valores já foram preenchidos com a sua tabela)
+*/
+const bakedModelPartDefaults = {
+  "iphone11_64": {"tela":300,"bateria":260,"carcaca":400,"camera":250,"botao":0,"placa":350},
+  "iphone11_128": {"tela":300,"bateria":260,"carcaca":400,"camera":250,"botao":0,"placa":350},
+  "iphone11pro_64": {"tela":450,"bateria":260,"carcaca":450,"camera":350,"botao":0,"placa":380},
+  "iphone11pro_256": {"tela":450,"bateria":260,"carcaca":450,"camera":350,"botao":0,"placa":380},
+  "iphone11promax_64": {"tela":480,"bateria":260,"carcaca":450,"camera":350,"botao":0,"placa":400},
+  "iphone11promax_256": {"tela":480,"bateria":260,"carcaca":450,"camera":350,"botao":0,"placa":400},
+  "iphone12_64": {"tela":580,"bateria":300,"carcaca":400,"camera":250,"botao":0,"placa":450},
+  "iphone12_128": {"tela":580,"bateria":300,"carcaca":400,"camera":250,"botao":0,"placa":450},
+  "iphone12_256": {"tela":580,"bateria":300,"carcaca":400,"camera":250,"botao":0,"placa":450},
+  "iphone12pro_128": {"tela":580,"bateria":300,"carcaca":500,"camera":250,"botao":0,"placa":500},
+  "iphone12pro_256": {"tela":580,"bateria":300,"carcaca":500,"camera":250,"botao":0,"placa":500},
+  "iphone12promax_128": {"tela":650,"bateria":300,"carcaca":500,"camera":350,"botao":0,"placa":450},
+  "iphone12promax_512": {"tela":650,"bateria":300,"carcaca":500,"camera":350,"botao":0,"placa":450},
+  "iphone13_128": {"tela":750,"bateria":300,"carcaca":500,"camera":250,"botao":0,"placa":450},
+  "iphone13_256": {"tela":750,"bateria":300,"carcaca":500,"camera":250,"botao":0,"placa":450},
+  "iphone13pro_128": {"tela":1300,"bateria":330,"carcaca":500,"camera":280,"botao":0,"placa":500},
+  "iphone13pro_256": {"tela":1300,"bateria":330,"carcaca":500,"camera":280,"botao":0,"placa":500},
+  "iphone13promax_128": {"tela":1500,"bateria":350,"carcaca":600,"camera":280,"botao":0,"placa":600},
+  "iphone13promax_256": {"tela":1500,"bateria":350,"carcaca":600,"camera":280,"botao":0,"placa":600},
+  "iphone13promax_512": {"tela":1500,"bateria":350,"carcaca":600,"camera":280,"botao":0,"placa":600},
+  "iphone14_128": {"tela":750,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone14_256": {"tela":750,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone14plus_128": {"tela":850,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone14plus_256": {"tela":850,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone14pro_128": {"tela":1600,"bateria":350,"carcaca":500,"camera":800,"botao":0,"placa":800},
+  "iphone14pro_256": {"tela":1600,"bateria":350,"carcaca":500,"camera":800,"botao":0,"placa":800},
+  "iphone14promax_128": {"tela":1600,"bateria":350,"carcaca":750,"camera":800,"botao":0,"placa":800},
+  "iphone14promax_256": {"tela":1600,"bateria":350,"carcaca":750,"camera":800,"botao":0,"placa":800},
+  "iphone14promax_512": {"tela":1600,"bateria":350,"carcaca":750,"camera":800,"botao":0,"placa":800},
+  "iphone15_128": {"tela":750,"bateria":300,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone15_256": {"tela":750,"bateria":300,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone15plus_128": {"tela":850,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone15plus_256": {"tela":850,"bateria":350,"carcaca":500,"camera":280,"botao":0,"placa":450},
+  "iphone15pro_128": {"tela":950,"bateria":350,"carcaca":500,"camera":800,"botao":0,"placa":950},
+  "iphone15pro_256": {"tela":950,"bateria":350,"carcaca":500,"camera":800,"botao":0,"placa":950},
+  "iphone15promax_256": {"tela":950,"bateria":350,"carcaca":750,"camera":800,"botao":0,"placa":950},
+  "iphone15promax_512": {"tela":950,"bateria":350,"carcaca":750,"camera":800,"botao":0,"placa":950},
+  "iphone16e_128": {"tela":1600,"bateria":0,"carcaca":0,"camera":0,"botao":0,"placa":0}
+};
+
+/* modelPartDefaults stored in localStorage override baked defaults if present */
+let modelPartDefaults = JSON.parse(localStorage.getItem('modelPartDefaults') || 'null') || bakedModelPartDefaults;
+
+/* Util: formata moeda BRL */
+function brl(v){ return v.toLocaleString('pt-BR', {style:'currency',currency:'BRL'}); }
+
+/* populate model selects */
+const modelSelect = document.getElementById('modelSelect');
+const adminModelSelect = document.getElementById('adminModelSelect');
+models.forEach(m=>{
+  const o = document.createElement('option'); o.value = m.id; o.textContent = m.label; modelSelect.appendChild(o);
+  const o2 = document.createElement('option'); o2.value = m.id; o2.textContent = m.label; adminModelSelect.appendChild(o2);
+});
+
+/* populate parts checkboxes */
+const partsRow = document.getElementById('partsRow');
+parts.forEach(p=>{
+  const wrapper = document.createElement('label');
+  wrapper.className = 'chk';
+  const cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.part = p.key;
+  const span = document.createElement('span'); span.textContent = p.label;
+  const cost = document.createElement('input'); cost.type='number'; cost.placeholder='R$ 0,00'; cost.className='small-input'; cost.dataset.partcost=p.key; cost.value='';
+  wrapper.appendChild(cb);
+  wrapper.appendChild(span);
+  wrapper.appendChild(cost);
+  partsRow.appendChild(wrapper);
+});
+
+/* elements */
+const conditionSelect = document.getElementById('conditionSelect');
+const calcBtn = document.getElementById('calcBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultCard = document.getElementById('resultCard');
+const resModel = document.getElementById('resModel');
+const resBase = document.getElementById('resBase');
+const deductionsList = document.getElementById('deductionsList');
+const resFinal = document.getElementById('resFinal');
+const resQty = document.getElementById('resQty');
+const copyBtn = document.getElementById('copyBtn');
+const waLink = document.getElementById('waLink');
+const phoneQty = document.getElementById('phoneQty');
+
+/* admin elements */
+const loadDefaults = document.getElementById('loadDefaults');
+const saveDefaults = document.getElementById('saveDefaults');
+const adminTela = document.getElementById('adminTela');
+const adminBateria = document.getElementById('adminBateria');
+const adminCarcaca = document.getElementById('adminCarcaca');
+const adminCamera = document.getElementById('adminCamera');
+const adminBotao = document.getElementById('adminBotao');
+const adminPlaca = document.getElementById('adminPlaca');
+const applyAdmin = document.getElementById('applyAdmin');
+const sampleBtn = document.getElementById('sampleBtn');
+
+/* helper: get model object by id */
+function getModelById(id){ return models.find(m=>m.id===id); }
+
+/* when model changes, if there are defaults, prefill part costs inputs */
+function applyDefaultsToForm(modelId){
+  const defaults = modelPartDefaults[modelId] || {};
+  parts.forEach(p=>{
+    const input = document.querySelector('input[data-partcost="'+p.key+'"]');
+    if(input){
+      if(defaults[p.key] !== undefined && defaults[p.key] !== null) input.value = Number(defaults[p.key]) || '';
+      else input.value = '';
+    }
+  });
+}
+
+/* when admin model selected, load its values into admin inputs */
+loadDefaults.addEventListener('click', ()=>{
+  const mid = adminModelSelect.value;
+  const d = modelPartDefaults[mid] || {};
+  adminTela.value = d.tela || '';
+  adminBateria.value = d.bateria || '';
+  adminCarcaca.value = d.carcaca || '';
+  adminCamera.value = d.camera || '';
+  adminBotao.value = d.botao || '';
+  adminPlaca.value = d.placa || '';
+});
+
+/* save admin defaults (persist to localStorage) */
+saveDefaults.addEventListener('click', ()=>{
+  const mid = adminModelSelect.value;
+  modelPartDefaults[mid] = {
+    tela: Number(adminTela.value) || 0,
+    bateria: Number(adminBateria.value) || 0,
+    carcaca: Number(adminCarcaca.value) || 0,
+    camera: Number(adminCamera.value) || 0,
+    botao: Number(adminBotao.value) || 0,
+    placa: Number(adminPlaca.value) || 0
+  };
+  localStorage.setItem('modelPartDefaults', JSON.stringify(modelPartDefaults));
+  alert('Padrões salvos localmente para ' + adminModelSelect.options[adminModelSelect.selectedIndex].text);
+});
+
+/* apply admin defaults to form fields */
+applyAdmin.addEventListener('click', ()=>{
+  const mid = adminModelSelect.value;
+  applyDefaultsToForm(mid);
+});
+
+/* sample demo values (exemplos) — útil para demonstração */
+sampleBtn.addEventListener('click', ()=>{
+  const mid = adminModelSelect.value;
+  modelPartDefaults[mid] = {
+    tela: 280,
+    bateria: 150,
+    carcaca: 200,
+    camera: 180,
+    botao: 50,
+    placa: 600
+  };
+  localStorage.setItem('modelPartDefaults', JSON.stringify(modelPartDefaults));
+  loadDefaults.click();
+  alert('Exemplos de custos carregados para ' + adminModelSelect.options[adminModelSelect.selectedIndex].text);
+});
+
+/* Reset form */
+resetBtn.addEventListener('click', ()=>{
+  document.getElementById('modelSelect').selectedIndex = 0;
+  conditionSelect.selectedIndex = 0;
+  phoneQty.value = 1;
+  document.querySelectorAll('input[type="checkbox"]').forEach(c=>c.checked=false);
+  document.querySelectorAll('input[data-partcost]').forEach(i=>i.value='');
+  resModel.textContent='—'; resBase.textContent='R$ 0,00'; deductionsList.innerHTML=''; resFinal.textContent='R$ 0,00';
+  resQty.textContent='1';
+});
+
+/* calculation */
+calcBtn.addEventListener('click', ()=>{
+  const modelId = modelSelect.value;
+  const model = getModelById(modelId);
+  if(!model){ alert('Selecione um modelo válido.'); return; }
+  const qty = Math.max(1, Number(phoneQty.value) || 1);
+  const condition = conditionSelect.value;
+  const condDiscount = Number(conditionDiscounts[condition] || 0);
+
+  // base price (por unidade)
+  const base = Number(model.price) || 0;
+
+  // parts
+  const selectedParts = [];
+  let partsTotal = 0;
+  parts.forEach(p=>{
+    const cb = document.querySelector('input[type="checkbox"][data-part="'+p.key+'"]');
+    const costInput = document.querySelector('input[data-partcost="'+p.key+'"]');
+    if(cb && cb.checked){
+      let cost = Number(costInput.value);
+      // if empty, try defaults for model
+      if(!cost){
+        const defaults = modelPartDefaults[modelId] || {};
+        cost = Number(defaults[p.key] || 0);
+      }
+      cost = Number(cost) || 0;
+      partsTotal += cost;
+      selectedParts.push({key:p.key, label:p.label, cost:cost});
+    }
+  });
+
+  // final per unit using flat discounts
+  const finalPerUnit = +(base - condDiscount - partsTotal);
+  const finalTotal = +(finalPerUnit * qty);
+
+  // render
+  resModel.textContent = model.label;
+  resBase.textContent = brl(base);
+  deductionsList.innerHTML = '';
+
+  // show condition line
+  const condLine = document.createElement('div');
+  condLine.className='line';
+  condLine.innerHTML = `<div>Desconto por condição</div><div class="muted">- ${brl(condDiscount)}</div>`;
+  deductionsList.appendChild(condLine);
+
+  // list parts
+  if(selectedParts.length){
+    selectedParts.forEach(p=>{
+      const div = document.createElement('div'); div.className='line';
+      div.innerHTML = `<div>${p.label}</div><div class="muted">- ${brl(p.cost)}</div>`;
+      deductionsList.appendChild(div);
+    });
+  } else {
+    const noParts = document.createElement('div'); noParts.className='muted'; noParts.style.marginTop='6px';
+    noParts.textContent = 'Sem avarias selecionadas.';
+    deductionsList.appendChild(noParts);
+  }
+
+  // show totals
+  const linePer = document.createElement('div'); linePer.className='line';
+  linePer.innerHTML = `<div>Valor após descontos (por unidade)</div><div>${brl(finalPerUnit)}</div>`;
+  deductionsList.appendChild(linePer);
+  const lineParts = document.createElement('div'); lineParts.className='line';
+  lineParts.innerHTML = `<div>Total peças / descontos (por unidade)</div><div class="muted">- ${brl(partsTotal + condDiscount)}</div>`;
+  deductionsList.appendChild(lineParts);
+
+  // final
+  resFinal.textContent = brl(finalPerUnit);
+  resQty.textContent = qty;
+  // build WhatsApp message
+  let msg = `Avaliação - ${model.label} \\nQuantidade: ${qty}\\nValor base: ${brl(base)}\\nDesconto condição: -${brl(condDiscount)}\\n`;
+  if(selectedParts.length){
+    msg += 'Peças/avarias:\\n';
+    selectedParts.forEach(p=> msg += ` - ${p.label}: -${brl(p.cost)}\\n`);
+  }
+  msg += `\\nValor final por unidade: ${brl(finalPerUnit)}\\nValor final total: ${brl(finalTotal)}`;
+  const waText = encodeURIComponent(msg);
+  waLink.href = `https://wa.me/?text=${waText}`;
+
+});
+
+/* copy summary */
+copyBtn.addEventListener('click', ()=>{
+  const model = resModel.textContent || '-';
+  const qty = resQty.textContent || '1';
+  const final = resFinal.textContent || 'R$ 0,00';
+  const summary = `${model}\\nQuantidade: ${qty}\\nValor final por unidade: ${final}`;
+  navigator.clipboard.writeText(summary).then(()=> alert('Resumo copiado para a área de transferência.'));
+});
+
+/* When model select changes, load defaults into part cost inputs */
+modelSelect.addEventListener('change', ()=>{
+  applyDefaultsToForm(modelSelect.value);
+});
+
+/* on page load, try to apply defaults for first model */
+window.addEventListener('load', ()=>{
+  if(modelSelect.value) applyDefaultsToForm(modelSelect.value);
+});
+
+</script>
+</body>
+</html>
